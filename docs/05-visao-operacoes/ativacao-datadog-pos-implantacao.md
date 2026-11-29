@@ -1,7 +1,7 @@
 # Guia de Ativacao Plug-and-Play do Datadog Pos-Implantacao (ADR-010)
 
 > **Escopo:** `pfm-core-ledger-java`, `pfm-forecast-engine-go`, `pfm-ingestion-bff-go`, `pfm-ai-worker-python`, `pfm-finops-manager-infra` e `pfm-shared-infra` (`us-east-2` / Datadog Site `us3.datadoghq.com`).
-> **Politica FinOps:** `CLOUDWATCH_LOGS_ENABLED=false` (Zero-CloudWatch Logs) + `DD_TRACE_SAMPLE_RATE=0.10` em producao (`1.0` em ambiente local).
+> **Politica FinOps:** `CLOUDWATCH_LOGS_ENABLED=false` (Zero-CloudWatch Logs) + `DD_TRACE_SAMPLE_RATE=0.05` em `dev` e `0.20` em `prod` (`1.0` em ambiente local).
 
 ---
 
@@ -12,10 +12,10 @@ Todos os microsservicos de backend e funcoes Lambda foram parametrizados nativam
 | Variavel | `pfm-core-ledger-java` | `pfm-forecast-engine-go` | `pfm-ingestion-bff-go` | `pfm-ai-worker-python` | `pfm-finops-manager` |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `DD_SERVICE` | `pfm-core-ledger-java` | `pfm-forecast-engine-go` | `pfm-ingestion-bff-go` | `pfm-ai-worker-python` | `pfm-finops-manager` |
-| `DD_ENV` | `prod` (`local` dev) | `prod` (`local` dev) | `prod` (`local` dev) | `prod` (`local` dev) | `prod` |
+| `DD_ENV` | `dev` / `prod` (`local` dev) | `dev` / `prod` (`local` dev) | `dev` / `prod` (`local` dev) | `dev` / `prod` (`local` dev) | `dev` / `prod` |
 | `DD_VERSION` | `${IMAGE_TAG}` | `${IMAGE_TAG}` | `${IMAGE_TAG}` | `${IMAGE_TAG}` | `1.0.0` |
 | `DD_LOGS_INJECTION` | `true` | `true` | `true` | `true` | `true` |
-| `DD_TRACE_SAMPLE_RATE` | `0.10` (`1.0` local) | `0.10` (`1.0` local) | `0.10` (`1.0` local) | `0.10` (`1.0` local) | `0.10` |
+| `DD_TRACE_SAMPLE_RATE` | `0.05` (`dev`) / `0.20` (`prod`) | `0.05` (`dev`) / `0.20` (`prod`) | `0.05` (`dev`) / `0.20` (`prod`) | `0.05` (`dev`) / `0.20` (`prod`) | `0.05` / `0.20` |
 | `DD_SITE` | `us3.datadoghq.com` | `us3.datadoghq.com` | `us3.datadoghq.com` | `us3.datadoghq.com` | `us3.datadoghq.com` |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | `https://otel-collector.pfm.internal:4318` | `https://otel-collector.pfm.internal:4318` | `https://otel-collector.pfm.internal:4318` | `https://otel-collector.pfm.internal:4318` | N/A (Lambda stdout JSON) |
 | `CLOUDWATCH_LOGS_ENABLED` | `false` | `false` | `false` | `false` | `false` |
