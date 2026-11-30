@@ -78,6 +78,6 @@ done
    - Filtre por `env:prod @service:(pfm-core-ledger-java OR pfm-forecast-engine-go OR pfm-ingestion-bff-go OR pfm-ai-worker-python OR pfm-finops-manager)`.
    - Verifique que todos os eventos exibem `dd.trace_id`, `dd.span_id`, `dd.service`, `dd.env`, `dd.version` e que campos sensiveis (`cpf`, `password`, `token`, `card_number`, `secret`, `api_key`) aparecem mascarados (`***.***.***-**` ou `***REDACTED***`).
 2. **APM & Distributed Tracing (`APM -> Service Catalog`):**
-   - Confirme a presenca dos servicos com `W3C Trace Context` propagado ponta a ponta (`pfm-ingestion-bff-go` -> `pfm-core-ledger-java` / `pfm-forecast-engine-go` -> Upstash Kafka -> `pfm-ai-worker-python`).
+   - Confirme a presenca dos servicos com `W3C Trace Context` propagado ponta a ponta (`pfm-ingestion-bff-go` -> `pfm-core-ledger-java` / `pfm-forecast-engine-go` -> Redpanda Serverless Kafka -> `pfm-ai-worker-python`).
 3. **Auditoria Zero-CloudWatch (`pfm-finops-manager`):**
    - Confirme que a execucao da Lambda `pfm-finops-manager-prod` reporta `"cloudwatch_logs_enabled": false` e `"residual_cloudwatch_log_groups": []`.

@@ -22,7 +22,7 @@ A Onda 1 (`pfm-shared-infra`) e a Onda 2 (`5 *-infra` + `pfm-finops-manager-infr
 | **Compute Microsservicos (4 Servicos ECS)** | `FARGATE_SPOT` Arm64 (`0.25 vCPU / 0.5 GB`) com parada noturna (`pfm-finops-manager`) | **US$ 8,80 -- US$ 14,50** | **R$ 51,04 -- R$ 84,10** | Desconto de ~70% do Fargate Spot Arm64 + ~40% de reducao com parada noturna |
 | **Worker IA (`pfm-ai-worker-python-prod`)** | AWS Lambda Arm64 (`python3.12`) + SQS DLQ | **US$ 0,00** | **R$ 0,00** | Coberto pelo AWS Lambda Free Tier (1M reqs/mes; custo zero ocioso) |
 | **Banco de Dados (`pfm-core-ledger-prod`)** | Amazon RDS PostgreSQL 16 `db.t4g.micro` (Single-AZ + KMS + RLS) com parada noturna | **US$ 7,20 -- US$ 12,00** | **R$ 41,76 -- R$ 69,60** | Instancia Graviton2 `t4g.micro` pausada no periodo noturno (`20:30 -- 06:00 BRT`) |
-| **Mensageria, Cache, KMS & S3** | Upstash Kafka/Redis Serverless + 1 Chave KMS (`alias/pfm-master-key`) + S3 | **US$ 1,50** | **R$ 8,70** | Chave KMS unica compartilhada (`US$ 1,00`) + S3/Upstash Pay-per-use |
+| **Mensageria, Cache, KMS & S3** | Redpanda Serverless Kafka + ElastiCache Valkey + 1 Chave KMS (`alias/pfm-master-key-dev`) + S3 | **US$ 1,50** | **R$ 8,70** | Chave KMS unica compartilhada (`US$ 1,00`) + S3/Redpanda Pay-per-use |
 | **TOTAL MENSAL (COM PARADA NOTURNA)** | **Operacao Diurna Completa + Shutdown Noturno** | **US$ 18,00 / mes** | **R$ 104,40 / mes** | **Meta `< US$ 24,00/mes` (`< R$ 139,20/mes`) cumprida com folga** |
 | **TOTAL MENSAL (24x7 CONTINUO)** | **4 Tasks ECS Spot + RDS `db.t4g.micro` 24x7** | **US$ 23,50 -- US$ 33,60 / mes** | **R$ 136,30 -- R$ 194,88 / mes** | Sem necessidade de parada noturna para cargas continuas |
 
