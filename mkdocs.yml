@@ -97,4 +97,5 @@ nav:
       - Desenvolvimento Local, IDEs, Swagger & gRPC: 05-visao-operacoes/desenvolvimento-local-e-ides.md
       - Gitflow Atlassian, CI/CD OpenTofu & OTel: 05-visao-operacoes/gitflow-cicd-e-qualidade.md
       - Observabilidade Datadog, W3C Trace & SLOs: 05-visao-operacoes/observabilidade-datadog-slo.md
+      - Relatorio Validacao E2E Backend (dev): 05-visao-operacoes/relatorio-validacao-backend-dev.md
       - FinOps & Custos Cloud (USD + Estimativa BRL): 05-visao-operacoes/finops-e-custos-cloud.md
