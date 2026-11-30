@@ -55,11 +55,17 @@ Todos os cenarios foram executados contra o ALB publico de `dev` (`http://pfm-pu
 | **7B** | **Simulador PRICE (`pfm-forecast-engine-go` + Valkey)** | `POST /api/v1/contracts/simulate` | **`200 OK`** | `327.45 ms` | Saldo `120000.00` (`48m`, amortizacao extra `10000.00`): `REDUCE_INSTALLMENT` calculado com `shopspring/decimal` e cacheado no Valkey. |
 | **8** | **Dashboard `FAMILY` (`pfm-core-ledger-java` + RDS RLS)** | `GET /api/v1/dashboard?scope=FAMILY` | **`200 OK`** | `306.65 ms` | Agregacao real via `pfm-core-ledger-java-dev` + PostgreSQL 16 RLS: `expectedIncome: 18500.0`, `incomeCommitmentPct: 103.45`, `trafficLight: "RED"`. |
 | **9** | **Upload PDF Protegido 100% em RAM (`R$ 0,00` diff)** | `POST /api/v1/statements/upload` | **`200 OK`** | `820.11 ms` | `StatementID: "stmt-itau-4532-2026-11"`, `ChecksumValid: true`, `checksum_diff: "0.00"`, `TransactionsCount: 4`, 4 `IdempotencyKeys` SHA-256 geradas. |
-| **10** | **Categorizacao 3 Camadas (`pfm-ai-worker-python-dev`)** | `aws lambda invoke` (`statement.raw.extracted`) | **`200 OK`** | `~180 ms` | `UBER *TRIP` -> `VAR_MOBILITY_APP` (`0.94`), `IFD*IFOOD` -> `VAR_FOOD_DELIVERY` (`0.96`), `NETFLIX.COM` -> `VAR_SUBSCRIPTIONS` (`0.96`), `LOJA MISTERIOSA XYZ` -> fallback seguro Camada 3 `SYS_UNCLASSIFIED` (`requires_inbox_review: true`). |
+| **10** | **Categorizacao 3 Camadas (`pfm-ai-worker-python-dev`)** | `aws lambda invoke` (`statement.raw.extracted`) | **`200 OK`** | n/a (invocacao CLI) | `UBER *TRIP` -> `VAR_MOBILITY_APP` (`0.94`), `IFD*IFOOD` -> `VAR_FOOD_DELIVERY` (`0.96`), `NETFLIX.COM` -> `VAR_SUBSCRIPTIONS` (`0.96`), `LOJA MISTERIOSA XYZ` -> fallback seguro Camada 3 `SYS_UNCLASSIFIED` (`requires_inbox_review: true`). |
 
 ---
 
 ## 4. Auditoria de Observabilidade Datadog (`us3.datadoghq.com` / `env:dev`)
+
+> **Limitacoes conhecidas (transparencia):**
+> 1. Os logs enviados ao Datadog nesta rodada foram **emitidos pelo script de validacao** (payload sintetico com o formato estruturado esperado e o mesmo `trace_id`), e **nao** coletados dos containers. Isso prova a chave, o site `us3` e o contrato de campos, mas **nao** a coleta automatica dos servicos. A coleta real (Datadog Agent/FireLens sidecar) permanece pendente, pois `enable_cloudwatch_logs = false`.
+> 2. O broker Redpanda Serverless autentica (`SASL_SSL`/`SCRAM-SHA-256`), mas o usuario SASL **nao possui ACL `CREATE/WRITE` de topico** (`TOPIC_AUTHORIZATION_FAILED`). Em `APP_ENV=dev` o BFF degrada com warning e o evento foi entregue ao worker por invocacao direta da Lambda; a publicacao real em `statement.raw.extracted` esta **pendente de concessao de ACL no console Redpanda**.
+> 3. `GEMINI_API_KEY` ausente: Camada 3 opera apenas em fallback `SYS_UNCLASSIFIED`.
+> 4. Persistencia de cartoes/transacoes do BFF em `dev` usa stores em memoria do processo (`localTxStore`), nao o RDS; apenas o Dashboard passa pelo `pfm-core-ledger-java` + RDS.
 
 - **Validacao da `DD_API_KEY` (Zero-Touch In-Memory):**
   - Endpoint `GET https://api.us3.datadoghq.com/api/v1/validate` retornou `{"valid": true}`.
