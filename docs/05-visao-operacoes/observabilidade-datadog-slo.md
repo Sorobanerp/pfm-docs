@@ -87,3 +87,20 @@ Os monitores declarados como codigo no modulo `observability-datadog` cobrem os 
 4. **SLO do Pipeline de Categorizacao IA em 3 Camadas & DLQ (`pfm-ai-worker-python`):**
    - **Indicador (SLI):** Profundidade da fila SQS `pfm-ai-worker-dlq-${env}` e taxa de fallback do Circuit Breaker da Camada 3 (Gemini Structured Outputs).
    - **Meta (Target):** `ApproximateNumberOfMessagesVisible == 0` na DLQ (Critical se `> 0` mensagens retidas).
+
+
+---
+
+## 6. Ativacao Full-Stack Datadog APM OTLP, Sidecar Arm64 & Observability as Code (`dev` e `prod`)
+
+- **Instrumentacao OTLP Real (`http://127.0.0.1:4318`):**
+  - `pfm-ingestion-bff-go` e `pfm-forecast-engine-go`: inicializam `sdktrace.NewTracerProvider` com exportador `otlptracehttp`, propagacao W3C `TraceContext`/`Baggage`, spans HTTP/gRPC e amostragem `ParentBased(TraceIDRatioBased)`.
+  - `pfm-core-ledger-java`: Micrometer OTel Bridge configurado para `http://127.0.0.1:4318/v1/traces` com `OTEL_SERVICE_NAME=pfm-core-ledger-java`, `OTEL_TRACES_SAMPLER=parentbased_traceidratio` e `OTEL_RESOURCE_ATTRIBUTES=env=${DD_ENV},version=${DD_VERSION}`.
+  - `pfm-ai-worker-python`: Lambda Arm64 com layer `Datadog-Extension-ARM:67` (`DD_SERVERLESS_LOGS_ENABLED=true`, `DD_SITE=us3.datadoghq.com`) propagando `traceparent` de `statement.raw.extracted` para `tx.categorized`.
+- **Sidecar `datadog-agent` Arm64 nas Tasks ECS (`512 CPU / 1024 MiB`):**
+  - Imagem oficial `public.ecr.aws/datadog/agent:latest` (`essential = false`, `cpu = 128`, `memoryReservation = 256`, `DD_ECS_FARGATE = "true"`, `DD_APM_ENABLED = "true"`, `DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_GRPC_ENDPOINT = "0.0.0.0:4317"`, `DD_OTLP_CONFIG_RECEIVER_PROTOCOLS_HTTP_ENDPOINT = "0.0.0.0:4318"`, `DD_PROCESS_AGENT_ENABLED = "false"`).
+  - Amostragem parametrizada: **`1.0` (`100%`) em `dev`** e **`0.20` (`20%`) em `prod`**, mantendo `enable_cloudwatch_logs = false` (`0` CloudWatch Log Groups).
+- **Observability as Code (`pfm-shared-infra/observability/datadog/`):**
+  - Dashboard Executivo (`dashboard-pfm-pulse-executive.json`) e 4 Monitores SLO (`monitors-slo.json`) versionados como codigo com modulo opcional `terraform/modules/datadog-observability` (ativacao via `gh secret set DD_APP_KEY --org Sorobanerp`).
+- **Validacao ao Vivo (`dev`):**
+  - Executadas **15 requisicoes distribuidas** (`Health`, `Cartao`, `RN01 10x`, `RN01 Fatura`, `RN03 Estorno`, `RN04 NFC-e Inflacao`, `SAC/Price Valkey`, `Upload PDF -> Redpanda -> Worker IA -> Core Ledger RDS`, `Dashboard` e `Transacoes`) com `15/15` respostas `200/201` e todos os sidecars `datadog-agent` + `log_router` em estado `RUNNING` apos 90s de ingestao no `us3.datadoghq.com`, seguido de desligamento FinOps (`STOP`).
