@@ -104,3 +104,16 @@ Os monitores declarados como codigo no modulo `observability-datadog` cobrem os 
   - Dashboard Executivo (`dashboard-pfm-pulse-executive.json`) e 4 Monitores SLO (`monitors-slo.json`) versionados como codigo com modulo opcional `terraform/modules/datadog-observability` (ativacao via `gh secret set DD_APP_KEY --org Sorobanerp`).
 - **Validacao ao Vivo (`dev`):**
   - Executadas **15 requisicoes distribuidas** (`Health`, `Cartao`, `RN01 10x`, `RN01 Fatura`, `RN03 Estorno`, `RN04 NFC-e Inflacao`, `SAC/Price Valkey`, `Upload PDF -> Redpanda -> Worker IA -> Core Ledger RDS`, `Dashboard` e `Transacoes`) com `15/15` respostas `200/201` e todos os sidecars `datadog-agent` + `log_router` em estado `RUNNING` apos 90s de ingestao no `us3.datadoghq.com`, seguido de desligamento FinOps (`STOP`).
+
+---
+
+## 7. Auditoria First-Security, Privatizacao de Repositorios & Janela Ao Vivo de 30 Minutos (`dev`)
+
+- **Privatizacao de Repositorios (`Sorobanerp`):** 11 repositorios internos convertidos para `private` (`pfm-contracts`, `pfm-core-ledger-java`, `pfm-forecast-engine-go`, `pfm-ingestion-bff-go`, `pfm-ai-worker-python`, `pfm-shared-infra`, `pfm-core-ledger-infra`, `pfm-forecast-engine-infra`, `pfm-ingestion-bff-infra`, `pfm-ai-worker-infra`, `pfm-finops-manager-infra`); `pfm-docs` mantido publico para o portal GitHub Pages.
+- **Hardening OTLP & APM Completo:**
+  - `pfm-ingestion-bff-go` e `pfm-forecast-engine-go`: exportador `otlptracehttp` corrigido para `WithEndpoint("127.0.0.1:4318")` + `WithInsecure()`;
+  - Sidecars `datadog-agent` nos 3 modulos ECS endurecidos para escuta estritamente local em `127.0.0.1:4317` e `127.0.0.1:4318`;
+  - Lambda `pfm-ai-worker-python-dev`: ativado `AWS_LAMBDA_EXEC_WRAPPER=/opt/datadog_wrapper`, `DD_TRACE_ENABLED=true`, layer `Datadog-Python312-ARM:115` + `Datadog-Extension-ARM:67`.
+- **Janela Continua de 30 Minutos (`60` ciclos x `30s`):**
+  - Executadas **`305` requisicoes distribuidas** (`299` `2xx`, `98.03%` sucesso) cobrindo todos os 4 servicos (`BFF`, `Core Ledger RDS`, `Forecast Engine Valkey` e `Redpanda -> Lambda AI Worker -> Core Ledger RDS`, com `16` invocacoes ESM da Lambda e `0` erros), mantendo `0` CloudWatch Log Groups na conta;
+  - Encerramento automatico via `pfm-finops-manager-dev` (`stop`) ao final dos 30 minutos (`Desired = 0` nos 4 servicos ECS e RDS `stopping`/`stopped`).
