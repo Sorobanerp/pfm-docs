@@ -144,3 +144,29 @@ Para eliminar custos de licenciamento comercial e reduzir em **50%** o consumo d
 1. **Service Map (Grafana Tempo):** Acesse **Explore -> Tempo -> Service Graph** (ou **Drilldown -> Traces -> Service Map**) filtrando por `deployment.environment = "dev"` para visualizar a topologia `pfm-ingestion-bff-go -> pfm-core-ledger-java / pfm-forecast-engine-go` e o consumo assincrono `pfm-ai-worker-python`.
 2. **Traces Distribuidos (Tempo):** Em **Explore -> Tempo -> Search**, filtre por `service.name` (`pfm-ingestion-bff-go`, `pfm-core-ledger-java`, `pfm-forecast-engine-go`, `pfm-ai-worker-python`) ou busque diretamente por um `Trace ID` (32 hex) para inspecionar spans HTTP, gRPC, JDBC/PostgreSQL, Valkey e Kafka.
 3. **Logs Estruturados (Grafana Loki):** Em **Explore -> Loki**, execute `{service_name=~"pfm-.*"} | json` (ou filtre por `trace_id`) para cruzar os logs JSON estruturados sem PII diretamente com os spans do Tempo.
+
+---
+
+## 9. Otimizacao de Memoria JVM Java 25 (AOT + AppCDS), Runtime Go (`sync.Pool`) & Medicao Comparativa Real (`dev`)
+
+Apos a migracao para Grafana Cloud OTLP (`256 CPU / 512 MiB`), foram aplicadas otimizacoes de runtime e infraestrutura em `dev` (com paridade `prod`) sem alterar nenhuma regra de negocio (`RN01`-`RN04`, RLS, `shopspring/decimal`, parsing PDF em RAM ou mascaramento LGPD):
+
+- **Infraestrutura ECS (`pfm-core-ledger-infra`, `pfm-forecast-engine-infra`, `pfm-ingestion-bff-infra`, `pfm-shared-infra`):**
+  - Limites explicitos de container dentro da task `512 MiB`: Java `320/384 MiB`, Go `256/384 MiB` e sidecar `log_router` (`aws-for-fluent-bit:3`) em `64/128 MiB` com filtro `grep` (`Exclude log GET /health`) e autenticacao `http_user`/`http_passwd` (status `RUNNING` confirmado nos 3 servicos, `0` erros);
+  - `JAVA_TOOL_OPTIONS` Java 25 LTS Arm64 com `-XX:+UseCompactObjectHeaders`, `-XX:MaxRAMPercentage=65.0`, `-XX:MaxMetaspaceSize=96m`, `-XX:ReservedCodeCacheSize=48m` e G1GC periodico (`15s`);
+  - `GOMEMLIMIT=180MiB` e `GOGC=75` nas tasks Go; `lifecycle { ignore_changes = [desired_count] }` nos servicos ECS para convivio harmonico com o FinOps Manager.
+- **Core Ledger Java 25 (`pfm-core-ledger-java` PR `#33`):**
+  - Profile Maven `native-aot` (`spring-boot:process-aot`), treinamento AppCDS Arm64 (`/app/app.jsa`) no `Dockerfile` multi-stage Distroless, HikariCP (`2..10`, `idle-timeout: 60s`, `keepalive: 30s`), `spring.jpa.open-in-view: false`, buffers Kafka (`1 MB` / `256 KB`) e logs `WARN` para Hibernate/Kafka/OTel (`59/59` testes verdes com Testcontainers PostgreSQL 16).
+- **Servicos Go (`pfm-ingestion-bff-go` e `pfm-forecast-engine-go` PR `#34`):**
+  - `debug.SetMemoryLimit(180 MiB)` + `debug.SetGCPercent(75)` no `main.go`, `sync.Pool` com `clear()` explicito de RAM no upload PDF e streaming JSON (`json.NewEncoder`), filas OTLP enxutas (`512/128/5s`) e clientes HTTP internos com `MaxIdleConnsPerHost=4` / `IdleConnTimeout=30s` (`go vet` e `go test -race` 100% verdes).
+
+### 9.1 Tabela Comparativa Real (`AWS/ECS` CloudWatch Metrics - Task `256 CPU / 512 MiB`)
+
+| Servico (`us-east-2` / `dev`) | Idle RAM Antes | Idle RAM Depois | Peak RAM (Carga) | Idle CPU | Peak CPU (Carga) | `OOMKilled` / `log_router` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `pfm-core-ledger-java-dev` | `~70.0%` (`log_router` off) | **`64.65%`** (`log_router` on) | **`66.21%`** (`+1.56%`) | `5.53%` | `89.93%` (`34.14%` avg) | `0` / `RUNNING` |
+| `pfm-forecast-engine-go-dev` | `~14-15%` (`log_router` off) | **`14.26%`** (`log_router` on) | **`14.26%`** (`+0.00%`) | `1.70%` | `1.66%` (`1.60%` avg) | `0` / `RUNNING` |
+| `pfm-ingestion-bff-go-dev` | `~14-15%` (`log_router` off) | **`14.55%`** (`log_router` on) | **`15.23%`** (`+0.68%`) | `2.71%` | `4.20%` (`3.26%` avg) | `0` / `RUNNING` |
+
+> **Nota Tecnica:** A metrica `AWS/ECS MemoryUtilization` contabiliza a task Fargate completa (aplicacao + proxy Envoy `ecs-service-connect` + sidecar FireLens `log_router` v3). Com `log_router` agora `RUNNING` (~`35-45 MiB` adicionais), a reducao liquida real da JVM Java 25 foi de aproximadamente **`65-75 MiB`**, mantendo margem segura de `~173 MiB` livres na task mesmo sob rajada (`0` `OOMKilled`).
+> **Latencia na Bateria de 30 Requisicoes Distribuidas:** `p50 = 450.25 ms`, `avg = 609.31 ms`, `p95 = 1006.49 ms`, `0` erros `5xx`, seguido de desligamento obrigatorio via `pfm-finops-manager-dev` (`stop`) com `Desired = 0` nos 4 servicos ECS, RDS `stopping` e `0` CloudWatch Log Groups.
