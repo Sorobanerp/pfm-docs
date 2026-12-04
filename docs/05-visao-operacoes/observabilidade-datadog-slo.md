@@ -170,3 +170,12 @@ Apos a migracao para Grafana Cloud OTLP (`256 CPU / 512 MiB`), foram aplicadas o
 
 > **Nota Tecnica:** A metrica `AWS/ECS MemoryUtilization` contabiliza a task Fargate completa (aplicacao + proxy Envoy `ecs-service-connect` + sidecar FireLens `log_router` v3). Com `log_router` agora `RUNNING` (~`35-45 MiB` adicionais), a reducao liquida real da JVM Java 25 foi de aproximadamente **`65-75 MiB`**, mantendo margem segura de `~173 MiB` livres na task mesmo sob rajada (`0` `OOMKilled`).
 > **Latencia na Bateria de 30 Requisicoes Distribuidas:** `p50 = 450.25 ms`, `avg = 609.31 ms`, `p95 = 1006.49 ms`, `0` erros `5xx`, seguido de desligamento obrigatorio via `pfm-finops-manager-dev` (`stop`) com `Desired = 0` nos 4 servicos ECS, RDS `stopping` e `0` CloudWatch Log Groups.
+
+### 9.2 Prova Real de `imageDigest` (ECR == ECS) & Refinamento Final (Sem NMT, `-XX:-ShrinkHeapInSteps`, Go `140MiB`/`GOGC=60`)
+
+- **Pipelines CI 100% Verdes (`feature/memory-tuning-and-ci-fix -> develop`):** Corrigidas 6 CVEs Trivy no `pfm-core-ledger-java` (`grpc 1.75.0`, `kafka-clients 3.9.2`, `guava 33.7.2-android`, `org.lz4:lz4-java 1.8.1`, `at.yawk.lz4:lz4-java 1.11.4`, `snappy-java 1.1.10.9`), falso positivo `gitleaks` em fixture de teste LGPD e falsos positivos `Gosec`/`Semgrep` em Go; todas as 6 PRs (`3` infra + `3` app) mergeadas apos 100% checks CI verdes.
+- **Prova Real de Digest (`ECS == ECR`, `MATCH: true`, `10/10` smoke `200/201`, `0` reinicios):**
+  - `pfm-core-ledger-java-dev:11` (`sha256:cd4e3a5ec7b90f1af3d70dea1c7a9d40e505f4bc7e7ad1b3713fd6355ca3c528`): Idle **`63.09%-63.28%`** (`~323 MiB`, CPU `3.73%-4.05%`) -> Pos-Smoke GC **`65.23%`** (`~334 MiB`, CPU **`3.37%`**);
+  - `pfm-forecast-engine-go-dev:11` (`sha256:68896cb19bf07bbbd9a8d8a3b69a8bbccb9d045fc90cfedb4cfa25ec3f1956d5`): Idle **`14.06%`** (`~72 MiB`, CPU `1.97%`) -> Pos-Smoke GC **`14.26%`** (`~73 MiB`, CPU **`1.91%`**);
+  - `pfm-ingestion-bff-go-dev:11` (`sha256:4e6232ade130b1ed01d5e7d77f75883af375ba796b2064805a60045cbd5dd165`): Idle **`14.65%`** (`~75 MiB`, CPU `2.47%`) -> Pos-Smoke GC **`14.97%`** (`~76.6 MiB`, CPU **`2.56%`**).
+- Encerrado via `pfm-finops-manager-dev` (`stop`) confirmando `Desired = 0` nos 4 servicos ECS, RDS `stopping` e `0` CloudWatch Log Groups.
