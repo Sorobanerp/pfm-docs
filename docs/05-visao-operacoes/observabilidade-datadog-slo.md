@@ -117,3 +117,30 @@ Os monitores declarados como codigo no modulo `observability-datadog` cobrem os 
 - **Janela Continua de 30 Minutos (`60` ciclos x `30s`):**
   - Executadas **`305` requisicoes distribuidas** (`299` `2xx`, `98.03%` sucesso) cobrindo todos os 4 servicos (`BFF`, `Core Ledger RDS`, `Forecast Engine Valkey` e `Redpanda -> Lambda AI Worker -> Core Ledger RDS`, com `16` invocacoes ESM da Lambda e `0` erros), mantendo `0` CloudWatch Log Groups na conta;
   - Encerramento automatico via `pfm-finops-manager-dev` (`stop`) ao final dos 30 minutos (`Desired = 0` nos 4 servicos ECS e RDS `stopping`/`stopped`).
+
+---
+
+## 8. Migracao Full-Stack para Grafana Cloud Free Forever (OpenTelemetry OTLP -> Tempo, Loki, Prometheus)
+
+Para eliminar custos de licenciamento comercial e reduzir em **50%** o consumo de memoria/CPU Fargate nas tasks ECS, toda a telemetria da plataforma foi migrada do Datadog para o **Grafana Cloud Free Forever** via padrao aberto **OpenTelemetry OTLP/HTTP (`http/protobuf`)**:
+
+### 8.1 Auditoria First-Security & Restauracao dos Repositorios para `public`
+- Executada varredura integral de historico Git (`gitleaks detect` + auditoria de artefatos `.tfstate`/`.env`/`.pem`/`.key`) nos 10 repositorios internos (`pfm-contracts`, `pfm-core-ledger-java`, `pfm-forecast-engine-go`, `pfm-ingestion-bff-go`, `pfm-ai-worker-python`, `pfm-core-ledger-infra`, `pfm-forecast-engine-infra`, `pfm-ingestion-bff-infra`, `pfm-ai-worker-infra`, `pfm-finops-manager-infra`), comprovando **ZERO** credenciais reais expostas (unico alerta em `pfm-core-ledger-java` verificado como fixture de teste `ObservabilityLgpdSanitizerTest.java`).
+- Todos os 12 repositorios da organizacao `Sorobanerp` foram restaurados para `public`, restabelecendo a injecao de Organization Secrets (`OTEL_EXPORTER_OTLP_*`, `KAFKA_BROKER`, `AWS_REGION`) no plano GitHub Free.
+
+### 8.2 Arquitetura Zero-Sidecar (256 CPU / 512 MiB) & Zero CloudWatch
+- **Segredo Unificado (`pfm/${var.environment}/otel/credentials`):** Hidratado via GitHub OIDC (`sync-dev-secrets.yml`, Protocolo Zero-Touch) com `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_EXPORTER_OTLP_HEADERS`, `OTEL_EXPORTER_OTLP_PROTOCOL`, `OTEL_EXPORTER_OTLP_HOST` e `OTEL_EXPORTER_OTLP_AUTH_HEADER`.
+- **ECS Fargate (`pfm-ingestion-bff-infra`, `pfm-forecast-engine-infra`, `pfm-core-ledger-infra`):**
+  - Sidecar `datadog-agent` removido por completo (`0` sidecars APM), restaurando o dimensionamento economico de **`256 CPU / 512 MiB`** por task;
+  - Traces OTLP exportados diretamente da aplicacao via HTTPS TLS 1.2+ para o Grafana Cloud OTLP Gateway (`OTEL_TRACES_SAMPLER_ARG = "1.0"` em `dev` e `"0.20"` em `prod`, com `GET /health` filtrado no BFF para reduzir ruido);
+  - Logs JSON estruturados enviados diretamente pelo FireLens (`public.ecr.aws/aws-observability/aws-for-fluent-bit:latest` v3 com plugin nativo `opentelemetry` apontando para `/otlp/v1/logs`, mantendo `enable_cloudwatch_logs = false` e `0` CloudWatch Log Groups na conta AWS).
+- **AWS Lambda (`pfm-ai-worker-python` / `pfm-ai-worker-infra`):**
+  - Removidas as layers proprietarias do Datadog (`layers = []`, sem `AWS_LAMBDA_EXEC_WRAPPER`);
+  - Instrumentacao nativa com `opentelemetry-sdk` + `opentelemetry-exporter-otlp-proto-http` carregando `OTEL_CREDENTIAL_ARN` via boto3 no cold start, extraindo W3C `traceparent` do evento Kafka e chamando `force_flush(5000)` antes do encerramento da invocacao.
+- **Observability as Code (`pfm-shared-infra/observability/grafana/`):**
+  - Dashboard Executivo (`dashboard-pfm-pulse-executive.json`) e regras de alerta SLO (`alerts-slo.yaml`) versionados na branch `develop`.
+
+### 8.3 Guia Rapido de Consulta no Grafana Cloud
+1. **Service Map (Grafana Tempo):** Acesse **Explore -> Tempo -> Service Graph** (ou **Drilldown -> Traces -> Service Map**) filtrando por `deployment.environment = "dev"` para visualizar a topologia `pfm-ingestion-bff-go -> pfm-core-ledger-java / pfm-forecast-engine-go` e o consumo assincrono `pfm-ai-worker-python`.
+2. **Traces Distribuidos (Tempo):** Em **Explore -> Tempo -> Search**, filtre por `service.name` (`pfm-ingestion-bff-go`, `pfm-core-ledger-java`, `pfm-forecast-engine-go`, `pfm-ai-worker-python`) ou busque diretamente por um `Trace ID` (32 hex) para inspecionar spans HTTP, gRPC, JDBC/PostgreSQL, Valkey e Kafka.
+3. **Logs Estruturados (Grafana Loki):** Em **Explore -> Loki**, execute `{service_name=~"pfm-.*"} | json` (ou filtre por `trace_id`) para cruzar os logs JSON estruturados sem PII diretamente com os spans do Tempo.
