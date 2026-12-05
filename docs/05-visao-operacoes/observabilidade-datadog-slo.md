@@ -179,3 +179,18 @@ Apos a migracao para Grafana Cloud OTLP (`256 CPU / 512 MiB`), foram aplicadas o
   - `pfm-forecast-engine-go-dev:11` (`sha256:68896cb19bf07bbbd9a8d8a3b69a8bbccb9d045fc90cfedb4cfa25ec3f1956d5`): Idle **`14.06%`** (`~72 MiB`, CPU `1.97%`) -> Pos-Smoke GC **`14.26%`** (`~73 MiB`, CPU **`1.91%`**);
   - `pfm-ingestion-bff-go-dev:11` (`sha256:4e6232ade130b1ed01d5e7d77f75883af375ba796b2064805a60045cbd5dd165`): Idle **`14.65%`** (`~75 MiB`, CPU `2.47%`) -> Pos-Smoke GC **`14.97%`** (`~76.6 MiB`, CPU **`2.56%`**).
 - Encerrado via `pfm-finops-manager-dev` (`stop`) confirmando `Desired = 0` nos 4 servicos ECS, RDS `stopping` e `0` CloudWatch Log Groups.
+
+---
+
+## 10. Hardening & Remediacao de CVEs (Aikido Security - Backlog de Seguranca)
+
+Os apontamentos preventivos do **Aikido Security** (GitHub App nativo + DAST OAuth2) foram catalogados para execucao isolada em branches dedicadas a partir de `develop`:
+
+1. **`fix/java-deps-cves` (`pfm-core-ledger-java`):**
+   - Apache Tomcat `10.1.48 -> 10.1.55` (`CVE-2026-47884`, `CVE-2026-43512`, `CVE-2026-41293`, `CVE-2026-43515`, `CVE-2026-24880`, `CVE-2026-25854`, `CVE-2026-55956`);
+   - Jackson `2.19.2 -> 2.21.4` (`CVE-2026-54512`, `CVE-2026-54513`, `CVE-2026-54515`);
+   - Netty / Spring Boot (`CVE-2025-55163`, `CVE-2026-42198`, `CVE-2026-49844`, `CVE-2026-45292`).
+2. **`fix/ci-supply-chain-actions` (Workflows `.github/workflows/`):**
+   - Atualizacao de GitHub Actions (`v5 -> v5.3.1 / v6.0.0` para `CVE-2025-58178` e `CVE-2025-59844`) e verificacao de checksum SHA-256 nos downloads binarios (`gitleaks`, `buf`).
+3. **`fix/infra-hardening` (`*-infra` / `pfm-shared-infra`):**
+   - Hardening de criptografia e rede em `aws_db_instance`, `aws_elasticache_replication_group`, `azurerm_storage_account` e `google_storage_bucket`.
