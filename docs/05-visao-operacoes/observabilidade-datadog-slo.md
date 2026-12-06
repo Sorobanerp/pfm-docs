@@ -194,3 +194,21 @@ Os apontamentos preventivos do **Aikido Security** (GitHub App nativo + DAST OAu
    - Atualizacao de GitHub Actions (`v5 -> v5.3.1 / v6.0.0` para `CVE-2025-58178` e `CVE-2025-59844`) e verificacao de checksum SHA-256 nos downloads binarios (`gitleaks`, `buf`).
 3. **`fix/infra-hardening` (`*-infra` / `pfm-shared-infra`):**
    - Hardening de criptografia e rede em `aws_db_instance`, `aws_elasticache_replication_group`, `azurerm_storage_account` e `google_storage_bucket`.
+
+---
+
+## 11. Promocao Controlada v1.0.0, Janela de 20 Minutos em prod e Destruicao FinOps
+
+A promocao controlada `develop -> release/v1.0.0 -> main` (tag `v1.0.0`) foi concluida em 3 ondas sequenciais em todos os 13 repositorios da plataforma, com provisionamento completo do ambiente `prod` (`us-east-2`), janela de observacao de 20 minutos e destruicao total FinOps (`tofu destroy`) em ordem inversa:
+
+| Servico (`pfm-ecs-pilot-prod`) | Digest (`ECR :prod-latest == ECS`) | RAM 20m (`Avg / Max`) | CPU 20m (`Avg / Latest`) | Restarts |
+| :--- | :--- | :---: | :---: | :---: |
+| `pfm-core-ledger-java-prod` | `sha256:d5f5c8de...` (`MATCH`) | `65.73% / 67.97%` | `9.84% / 6.84%` | `0` |
+| `pfm-forecast-engine-go-prod` | `sha256:daab56d9...` (`MATCH`) | `14.24% / 14.45%` | `1.58% / 1.49%` | `0` |
+| `pfm-ingestion-bff-go-prod` | `sha256:fbd48cda...` (`MATCH`) | `14.61% / 14.84%` | `1.67% / 1.53%` | `0` |
+| `pfm-web-nextjs-prod` | Congelado (`0 / 0 / 0`) | `0%` | `0%` | `0` |
+
+- **Smoke Suite (`prod` ALB):** `15/15` respostas `200`/`201` (`Health`, `Cartao`, `RN01 10x`, `RN03` estorno, `RN04` NFC-e com `PERSONAL_INFLATION_DETECTED`, `SAC/PRICE` Valkey, `Upload PDF` com `ChecksumValid: true` via Redpanda/AI Worker/RDS, `Dashboard FAMILY` e `Transactions` RLS).
+- **SonarCloud (`main`):** `pfm-core-ledger-java` **OK** (`91.1%` cov, `0` bugs), `pfm-forecast-engine-go` **OK** (`98.7%` cov, `0` bugs/vulns), `pfm-ingestion-bff-go` **OK** (`100.0%` cov, `0` bugs/vulns), `pfm-web-nextjs` **OK**; `pfm-ai-worker-python` `ERROR` (`46.3%` cov, `1` vuln) catalogado no backlog.
+- **Aikido Security (OAuth2 + DAST `200`):** `50` issue groups abertos (`8` critical, `9` high, `25` medium, `8` low) mapeados para as branches de remediacao da Secao 10.
+- **Destruicao FinOps (`tofu destroy`):** 100% dos 7 stacks de `prod` destruidos em ordem inversa (`0` tasks ECS, `0` ALBs/NAT/RDS/Valkey de `prod`, `0` CloudWatch Log Groups, `dev` em `STOP`), mantendo apenas S3 remote state, codigo `main`/`develop` e registros ECR.
