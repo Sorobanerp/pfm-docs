@@ -53,3 +53,17 @@ Coleta programatica zero-touch via **SonarCloud API** (`organization=sorobanerp`
 2. **`pfm-ingestion-bff-go` (ID `4030796`):** Validacao criptografica obrigatoria de assinatura JWT (`RS256`/`ES256`/`HS256`, `exp`, `iss`), isolamento estrito de `tenant_id` exclusivo das claims verificadas (bloqueando spoofing de `X-Tenant-ID`) e `TLS 1.2+` estrito.
 3. **`pfm-core-ledger-java` (ID `4030794`):** Upgrade de dependencias Spring Boot/Tomcat/Jackson/Hibernate/snappy/zstd, hardening de `TenantContextHolder`, `UserProfileApplicationService`, `TenantAdminGrpcServerAdapter`, `RlsTenantJdbcInterceptor` (PreparedStatement `set_config`), `ObservabilityLgpdSanitizer` e `Dockerfile` non-root.
 4. **`*-infra`, `pfm-forecast-engine-go`, `pfm-ai-worker-python`:** Pinning de commit SHA de actions de terceiros, remocao de workflows legados e correcao de achados IaC/SonarCloud.
+---
+
+## 5. Fechamento da Remediacao Integral `pfm-core-ledger-java` (`v1.0.2` na `main`)
+
+Apos a promocao controlada `fix/ledger-security-and-boot4-hardening -> develop (#44)` e `release/v1.0.2 -> main (#45, tag v1.0.2)`:
+
+| Indicador (`main`) | Baseline (`v1.0.0`) | Pos-`v1.0.2` (`main`) | Status |
+| :--- | :--- | :--- | :---: |
+| **SonarCloud (`pfm-core-ledger-java`)** | `OK` (`1` vuln, `1` smell, `91.1%` cov) | **`OK` (`0` bugs, `0` vulns, `0` smells, `0` hotspots, `90.5%` cov)** | **0 ISSUES** |
+| **Aikido Workspace (Total / Crit / High)** | `54` (`8` Crit / `10` High) | **`46` (`6` Crit / `6` High — queda imediata em curso)** | **-8 GRUPOS** |
+| **Stack Java (`pom.xml`)** | Spring Boot `3.5.7` / Tomcat `10.1.48` / Hibernate `6.x` | **Spring Boot `4.1.3` / Spring `7` / Hibernate `7` / Tomcat `11.0.29` / Jackson `3` / PG `42.7.15` / gRPC `1.86.0` / Guava `33.8.0-jre` / `zstd-jni 1.6.0-1`** | **EOL/CVEs ZERADOS** |
+| **Controle de Acesso, MFA & DEK Real** | Derivacao deterministica + sem Policy Pattern | **`AuthenticatedActorContext` (`ScopedValue`), `AuthenticatedActorGrpcInterceptor`, `TenantSecurityPolicy` (RBAC/MFA), DEK aleatoria 256-bit (`tenant_encryption_keys` + destruicao irreversivel), Flyway `V4` `SET search_path = pg_catalog, public`** | **HARDENED** |
+| **Testes (`./mvnw clean verify` + `-Pnative-aot`)** | Baseline | **63/63 testes (Unit + Testcontainers PostgreSQL 16) + Spring AOT PASS** | **100% GREEN** |
+| **FinOps AWS (`us-east-2`)** | Custo zero | **`0` recursos `prod`, `0` NAT Gateways, `0` CloudWatch Log Groups, `dev` em `STOP`** | **CUSTO ZERO** |
