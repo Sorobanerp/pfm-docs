@@ -4,6 +4,14 @@ Todas as alteracoes notaveis neste repositorio sao documentadas neste arquivo se
 
 ---
 
+## [2.0.0] - 2026-12-06
+
+### Changed (BREAKING)
+- Formalizacao do modelo arquitetural **Multi-Tenant Single-Owner (PF / PJ)** em toda a documentacao de Negocio, Produto, UX/UI, Arquitetura e Operacoes (`docs/index.md`, `proposta-valor-e-mercado.md`, `backlog-e-bdd.md`, `casos-de-uso.md`, `ids-design-system.md`, `seguranca-e-lgpd.md`, `desenvolvimento-local-e-ides.md`).
+- Substituicao do plano `FAMILY_PLUS` e papeis familiares (`FamilyRole`, `MEMBER`/`VIEWER`, convites e alca familiar) pelo modelo de titular unico `OWNER` (`PF` Pessoa Fisica com CPF / `PJ` Pessoa Juridica com CNPJ e Razao Social) e plano comercial `BUSINESS_PJ`.
+
+---
+
 ## [3.2.0] - 2026-11-21
 
 ### Added

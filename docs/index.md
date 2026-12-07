@@ -60,7 +60,7 @@ Portal institucional unificado da plataforma **PFM Core Banking (PFM Pulse)** da
 
     ---
 
-    Tese do produto **PFM Pulse ("Big Numbers First")**, dores resolvidas, substituicao de planilhas, modelo de assinatura SaaS em Real (`FREE`, `INDIVIDUAL_PRO R$ 29,90/mes`, `FAMILY_PLUS R$ 49,90/mes`) e governanca LGPD.
+    Tese do produto **PFM Pulse ("Big Numbers First")**, dores resolvidas, substituicao de planilhas, modelo de assinatura SaaS Multi-Tenant Single-Owner (PF/PJ) em Real (`FREE`, `INDIVIDUAL_PRO R$ 29,90/mes`, `BUSINESS_PJ R$ 49,90/mes`) e governanca LGPD.
 
     [Abrir Visao de Negocio ->](01-visao-negocio/proposta-valor-e-mercado.md)
 
