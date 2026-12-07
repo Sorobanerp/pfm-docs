@@ -26,7 +26,7 @@ Este documento consolida os contratos de qualidade (**Definition of Ready** e **
 
 | ID | Epico | User Story (Formato Connextra) | Regras / Casos de Uso | Pontos | Prioridade |
 | :-: | :--- | :--- | :---: | :---: | :---: |
-| **US-01** | Seguranca & RLS | **Como** Engenheiro de Plataforma, **quero** isolar todas as operacoes por `tenant_id` via PostgreSQL 16 RLS e KMS Envelope Encryption, **para** garantir vazamento zero entre familias. | RN05, UC-08 | 8 | P0 |
+| **US-01** | Seguranca & RLS | **Como** Engenheiro de Plataforma, **quero** isolar todas as operacoes por `tenant_id` via PostgreSQL 16 RLS e KMS Envelope Encryption, **para** garantir vazamento zero entre titulares (PF/PJ). | RN05, UC-08 | 8 | P0 |
 | **US-02** | Core Ledger | **Como** Titular da Conta, **quero** registrar transacoes em `R$` com segregacao entre Data de Competencia e Data de Caixa em precisao `NUMERIC(19,4)`, **para** ter saldos exatos sem erros de centavos. | RN01, RN06, UC-03 | 8 | P0 |
 | **US-03** | Cartoes & Parcelas | **Como** Titular do Cartao, **quero** registrar compras parceladas em `Nx` com alocacao do residuo de centavos na 1a parcela e abatimento imediato do limite total em `R$`, **para** controlar faturas futuras. | RN01, RN02, RN06, UC-02 | 8 | P0 |
 | **US-04** | Cartoes & Estornos | **Como** Titular do Cartao, **quero** que estornos em faturas abertas ou fechadas sejam vinculados a categoria original sem apagar o historico, **para** recompor meu limite em `R$` sem inflar minha renda. | RN03, RN06, UC-03 | 5 | P1 |
@@ -37,8 +37,8 @@ Este documento consolida os contratos de qualidade (**Definition of Ready** e **
 | **US-09** | Categorizacao IA 3 Camadas | **Como** Titular da Conta, **quero** que meus lancamentos sejam classificados automaticamente na Taxonomia de 2 Niveis mantendo menos de `5%` em `OUTROS`, **para** eliminar trabalho manual. | Taxonomia 2 Niveis, UC-04 | 13 | P1 |
 | **US-10** | Motor de Conciliacao | **Como** Titular da Conta, **quero** que cupons NFC-e e linhas de fatura PDF da mesma compra em `R$` sejam fundidos sem duplicidade, **para** manter meu orcamento integro. | RN04, UC-06 | 13 | P0 |
 | **US-11** | Simulador de Contratos | **Como** Titular da Conta, **quero** simular amortizacoes extraordinarias em contratos SAC, Price e Consorcio em `R$`, **para** comparar a economia de juros entre reduzir prazo ou reduzir parcela. | RN06, UC-05 | 8 | P1 |
-| **US-12** | Painel SaaS Admin | **Como** Administrador (`PLATFORM_ADMIN`), **quero** gerir planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `FAMILY_PLUS R$ 49,90`) e status de assinatura sem acesso a dados financeiros privados, **para** operar o SaaS com conformidade LGPD. | RN05, UC-07 | 8 | P1 |
-| **US-13** | Perfil, Familia & LGPD | **Como** Titular (`OWNER`), **quero** convidar membros familiares (`MEMBER`, `VIEWER`) com alca em `R$`, exportar meus dados e solicitar Crypto-Shredding, **para** exercer soberania total sobre minha conta. | RN05, UC-08 | 8 | P1 |
+| **US-12** | Painel SaaS Admin | **Como** Administrador (`PLATFORM_ADMIN`), **quero** gerir planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `BUSINESS_PJ R$ 49,90`) e status de assinatura sem acesso a dados financeiros privados, **para** operar o SaaS com conformidade LGPD. | RN05, UC-07 | 8 | P1 |
+| **US-13** | Perfil do Titular (PF/PJ) & LGPD | **Como** Titular Unico (`OWNER`), **quero** gerenciar meu perfil `PF` (CPF) ou `PJ` (CNPJ/Razao Social), definir tetos por categoria em `R$`, exportar meus dados e solicitar Crypto-Shredding, **para** exercer soberania total sobre minha conta. | RN05, UC-08 | 8 | P1 |
 | **US-14** | IDS Design System "PFM Pulse" | **Como** Usuario da Plataforma, **quero** visualizar meus indicadores financeiros em 10 segundos por dia na interface Web e Android com paleta `#8CBA51` e `#DEFF8B`, **para** decidir com clareza e zero fadiga visual. | IDS PFM Pulse | 8 | P1 |
 
 ---
@@ -117,11 +117,11 @@ Funcionalidade: Ingestao PDF Zero-Disk e Conciliacao Automatica com Cupom NFC-e 
 
 ---
 
-### Feature 04: Painel SaaS Admin, Gestao Familiar e Isolamento PostgreSQL RLS (US-01, US-12, US-13)
+### Feature 04: Painel SaaS Admin, Titularidade Unica (PF/PJ) e Isolamento PostgreSQL RLS (US-01, US-12, US-13)
 
 ```gherkin
 # language: pt
-Funcionalidade: Governanca Familiar, Planos SaaS em BRL e Isolamento Zero-Trust via PostgreSQL 16 RLS (RN05)
+Funcionalidade: Governanca Single-Owner (PF/PJ), Planos SaaS em BRL e Isolamento Zero-Trust via PostgreSQL 16 RLS (RN05)
   Como Titular da Conta e Engenheiro de Seguranca
   Quero garantir que nenhum tenant ou administrador SaaS acesse lancamentos privados de outro tenant
 
@@ -131,9 +131,9 @@ Funcionalidade: Governanca Familiar, Planos SaaS em BRL e Isolamento Zero-Trust 
     Entao a politica "FORCE ROW LEVEL SECURITY" do PostgreSQL 16 deve filtrar por "current_setting('app.current_tenant_id')"
     E a resposta para o Tenant Beta deve retornar 0 transacoes pertencentes ao Tenant Alpha
 
-  Cenario: Convite de membro familiar no plano FAMILY_PLUS (R$ 49,90/mes) com teto mensal de R$ 2.000,00
-    Dado que o titular "OWNER" possui assinatura ativa no plano "FAMILY_PLUS" (R$ 49,90/mes)
-    Quando o titular convida "conjuge@familia.com.br" com papel "MEMBER" e alca mensal de R$ 2.000,00
-    Entao o membro convidado pode registrar despesas ate o teto monitorado de R$ 2.000,00
-    E o membro com papel "VIEWER" recebe HTTP 403 Forbidden caso tente alterar orcamentos ou remover membros
+  Cenario: Gestao de perfil Single-Owner PJ no plano BUSINESS_PJ (R$ 49,90/mes) com teto mensal de R$ 2.000,00
+    Dado que o titular "OWNER" possui assinatura ativa no plano "BUSINESS_PJ" (R$ 49,90/mes)
+    Quando o titular atualiza sua titularidade para "PJ" com CNPJ valido e define teto mensal de R$ 2.000,00 por categoria
+    Entao apenas o titular "OWNER" autenticado no tenant pode gerenciar lancamentos, orcamentos e direitos LGPD
+    E qualquer tentativa de acesso de "PLATFORM_ADMIN" aos endpoints privados retorna HTTP 403 Forbidden
 ```
