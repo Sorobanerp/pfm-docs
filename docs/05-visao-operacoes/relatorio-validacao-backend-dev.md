@@ -79,3 +79,22 @@ Todos os fluxos do BFF foram conectados ao `pfm-core-ledger-java` (`pfm-dev.inte
 ## 5. Desligamento FinOps (`STOP`) Pos-Validacao
 
 Apos a comprovacao de todas as etapas, a funcao Lambda `pfm-finops-manager-dev` foi invocada com `{"action": "stop", "environment": "dev"}`, zerando os 4 servicos ECS (`Desired = 0`) e parando o RDS `pfm-core-ledger-dev` (`stopping` -> `stopped`).
+
+---
+
+## Release v1.0.3 - Staff Layered Architecture & Performance Engineering (`pfm-core-ledger-java`)
+
+Aplicacao de refinamento em 6 camadas (Spec-Driven Layered Architecture) no `pfm-core-ledger-java`, promovido via GitFlow estrito (`perf/staff-layered-java25-orm-hotpath` -> PR #46 -> `develop` -> `release/v1.0.3` -> PR #47 -> `main` + tag `v1.0.3`) mantendo AWS em **custo zero**.
+
+### Comparativo Empirico Antes vs. Depois (PostgreSQL 16 Testcontainers)
+
+| Cenario / Hot Path | Antes (`v1.0.2`) | Depois (`v1.0.3`) | Ganho / Evidencia |
+| :--- | :--- | :--- | :--- |
+| **RLS `set_config` em transacao com 3 leituras** | 6+ round-trips (`set_config` duplicado em 2 statements por metodo) | **1** round-trip combinado (`set_config('app.current_tenant_id', ?, true), set_config('app.is_platform_admin', ?, true)`) via `TransactionSynchronizationManager` | -83% round-trips de contexto RLS |
+| **RN01 - Parcelamento 12x (`saveInstallmentSchedules`)** | 12 `INSERT`s sequenciais em loop (N+1) | **1** `JdbcTemplate.batchUpdate` + `ON CONFLICT (id) DO NOTHING` + `reWriteBatchedInserts=true` | 12 -> 1 batch JDBC |
+| **RN04 - Itens NFC-e (`saveReceiptItems`) & Historico EAN (`findLatestPricesByEan`)** | N `INSERT`s em loop + N `SELECT`s por EAN | **1** `batchUpdate` + **1** `SELECT DISTINCT ON (ean) ... WHERE ean = ANY(?)` | 10+ -> 1 query |
+| **Extrato Paginado & Saldo Consolidado (CQRS Read Path)** | `findAll()` sem paginacao / scan amplo | `JdbcClient` Keyset Pagination `(created_at, id) < (:cursorAt, :cursorId)` + `findConsolidatedBalance` | `EXPLAIN (ANALYZE, BUFFERS)` usando `idx_ledger_entries_tenant_created_id` e `idx_ledger_entries_tenant_direction_amount` (Flyway `V5`) |
+| **Metricas Admin (`calculatePlatformMetrics`)** | 6 queries `SELECT COUNT(*)` separadas | **1** query consolidada com `COUNT(*) FILTER (WHERE status = ...)` | 6 -> 1 query |
+| **Concorrencia & Dominio Java 25 LTS** | 0 blocos `synchronized` (confirmado) | `Money.divide` (`MathContext.DECIMAL128` + `HALF_EVEN`), `assertDoubleEntryBalanced`, `LedgerDomainOutcomes` (`sealed interface` + `switch` exaustivo), 16 Virtual Threads com 0 lost updates | 73/73 testes verdes (`PerformanceRegressionIT`) |
+| **AWS Fargate Arm64 + Spring Boot 4.1.3 AppCDS** | Falha na exclusao `JdbcRepositoriesAutoConfiguration` (Boot 3) | Corrigido para `org.springframework.boot.data.jdbc.autoconfigure.DataJdbcRepositoriesAutoConfiguration`, lazy HikariCP binding (`maximum-pool-size: 8`, `auto-commit: false`, `leak-detection-threshold: 10000`), `-XX:MaxRAMPercentage=72.0`, `-XX:+ExitOnOutOfMemoryError`, `STOPSIGNAL SIGTERM`, `timeout-per-shutdown-phase: 20s` | `app.jsa` (86 MB) + imagem `linux/arm64` verde na `main` |
+
