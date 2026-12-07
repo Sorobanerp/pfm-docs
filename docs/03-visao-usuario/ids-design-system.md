@@ -44,12 +44,12 @@ O **IDS "PFM Pulse"** (*Organic Financial Pulse*) governa toda a experiencia do 
 
 | Tela Web | Rota / Escopo | Elementos Principais e Exemplo em BRL (`R$`) |
 | :--- | :--- | :--- |
-| **1. Pulse Executive Dashboard** | `/` (`UC-03`, `UC-05`) | Seletor `Hoje / Semana / Mes`, Card `Livre para Gastar: R$ 7.080,00`, curva 30/60/90d Competencia vs. Caixa e filtro Familiar (`Todos / Titular / Conjuge`). |
+| **1. Pulse Executive Dashboard** | `/` (`UC-03`, `UC-05`) | Seletor `Hoje / Semana / Mes`, Card `Livre para Gastar: R$ 7.080,00`, curva 30/60/90d Competencia vs. Caixa e visao consolidada do titular (`PF` / `PJ`). |
 | **2. Auditoria de Faturas PDF (RAM)** | `/statements` (`UC-01`) | Dropzone PDF Zero-Persistence com badge instantaneo de Checksum (`Total Declarado: R$ 6.890,45 == Soma dos Itens: R$ 6.890,45`). |
 | **3. Inbox de Conciliacao & IA** | `/inbox` (`UC-04`, `UC-06`) | Fila de revisao em 1 clique para itens com score intermediario (ex.: `IFD*IFOOD BR - R$ 84,90 -> ALIMENTACAO :: DELIVERY_APLICATIVOS`). |
 | **4. Simulador de Contratos** | `/contracts` (`UC-05`) | Simulador interativo SAC, Tabela Price e Consorcio (ex.: Saldo `R$ 240.000,00` + Aporte `R$ 20.000,00` -> Economia de `R$ 24.850,40` e `-12 parcelas`). |
-| **5. Central de Perfil, Familia & LGPD** | `/profile` (`UC-08` / `US-13`) | Gestao de membros (`OWNER`, `MEMBER`, `VIEWER`), tetos por categoria (ex.: Supermercado `R$ 2.500,00`), cofre KMS de senha PDF, Exportacao JSON/CSV e Crypto-Shredding. |
-| **6. Painel SaaS Admin** | `/admin` (`UC-07` / `US-12`) | Visao global de tenants e planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `FAMILY_PLUS R$ 49,90`) com bloqueio Zero-Trust de PII. |
+| **5. Central de Perfil (PF/PJ) & LGPD** | `/profile` (`UC-08` / `US-13`) | Gestao do titular unico (`OWNER` PF/PJ com CPF/CNPJ), tetos por categoria (ex.: Supermercado `R$ 2.500,00`), cofre KMS de senha PDF, Exportacao JSON/CSV e Crypto-Shredding. |
+| **6. Painel SaaS Admin** | `/admin` (`UC-07` / `US-12`) | Visao global de tenants e planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `BUSINESS_PJ R$ 49,90`) com bloqueio Zero-Trust de PII. |
 
 ### 4.2. As 4 Telas Nativas do App Android (Jetpack Compose Material 3)
 
@@ -58,4 +58,4 @@ O **IDS "PFM Pulse"** (*Organic Financial Pulse*) governa toda a experiencia do 
 | **1. Pulse Home & Ritmo Diario** | `PulseDashboardScreen` | Exibe a quota diaria segura (`R$ 236,00 / dia`) e alertas preventivos de orcamento em `#FBCEB5`. |
 | **2. Scanner NFC-e Offline-First** | `NfceScannerScreen` | Captura instantanea do QR Code SEFAZ com persistencia local em Room/SQLCipher e sincronizacao via WorkManager. |
 | **3. Swipe-to-Confirm Inbox** | `ReconciliationInboxScreen` | Aprovacao tatil rapida de categorizacoes sugeridas pela IA e conciliacao de comprovantes em `R$`. |
-| **4. Cofre Familiar & Privacidade LGPD** | `ProfileAndPrivacyScreen` | Consulta de alca familiar em `R$`, exportacao de dados e controle soberano de privacidade. |
+| **4. Perfil (PF/PJ) & Privacidade LGPD** | `ProfileAndPrivacyScreen` | Gestao do perfil do titular (`PF` / `PJ`), exportacao de dados e controle soberano de privacidade. |

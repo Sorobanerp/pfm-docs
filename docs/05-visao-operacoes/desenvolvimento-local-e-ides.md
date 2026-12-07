@@ -94,7 +94,7 @@ curl -s -X POST http://localhost:8080/api/v1/transactions \
   }' | jq .
 
 # 4. Consultar resumo executivo do Tenant Alpha
-curl -s "http://localhost:8080/api/v1/dashboard/summary?scope=FAMILY" \
+curl -s "http://localhost:8080/api/v1/dashboard/summary?scope=OWNER" \
   -H "X-Tenant-ID: 11111111-1111-1111-1111-111111111111" | jq .
 
 # 5. Comprovar isolamento RLS consultando como Tenant Beta (retorna count: 0)
@@ -132,6 +132,6 @@ cd /home/dantas/workspace/pfm-platform/pfm-ingestion-bff-go
 | **Jornada 4** | Ingestao de Cupom Fiscal SEFAZ (NFC-e) e Inflacao Pessoal por SKU | Ingestao de 2 notas fiscais com SKU `EAN 7891234567890` (`R$ 39,90` -> `R$ 47,90`) detectando `+20.05%` de inflacao pessoal (`200 OK`) | Reenvio da mesma chave de acesso NFC-e de 44 digitos (`409 Conflict` idempotente) |
 | **Jornada 5** | Pipeline Kafka, Categorizacao IA (3 Camadas) e Inbox Zero (`< 5%`) | Consulta da fila Inbox Zero (`2.40% < 5.00%`) e confirmacao com `learn_rule: true` (`200 OK`) | Evento malformado roteado para `tx.dlq` (`202 Accepted`) mantendo `pfm-ai-worker-python` `UP` |
 | **Jornada 6** | Motor de Previsibilidade ("Livre para Gastar") e Simulador SAC/PRICE | "Livre para Gastar" (`TODAY`/`WEEK`/`MONTH`) e amortizacao SAC (`R$ 320.000,00`, extra `R$ 50.000,00`) via HTTP e gRPC `:9091` (`200 OK` / `gRPC OK`) | Amortizacao extra `R$ 400.000,00 > R$ 320.000,00` (`400 Bad Request` / `InvalidArgument`) e prazo `0` (`400 Bad Request`) |
-| **Jornada 7** | Governanca Familiar, Teto de Gastos e Portabilidade LGPD | Teto mensal `R$ 1.500,00` (alerta `80%`), convite `MEMBER` (`201 Created`), exportacao LGPD (`202 Accepted`) e gRPC Core Ledger `:9090` (`gRPC OK`) | Bloqueio de mutacao para perfil `VIEWER` (`403 Forbidden`) |
-| **Jornada 8** | SaaS Admin Backoffice e Zero-Trust Privacy (Blindagem LGPD) | `PLATFORM_ADMIN` lista metadados comerciais de tenants (`200 OK`) | `PLATFORM_ADMIN` bloqueado ao tentar ler transacoes financeiras (`403 Forbidden`) ou perfil familiar privado (`403 Forbidden`) |
+| **Jornada 7** | Perfil Single-Owner (PF/PJ), Teto de Gastos e Portabilidade LGPD | Teto mensal `R$ 1.500,00` (alerta `80%`), atualizacao de titularidade `PF`/`PJ` (`200 OK`), exportacao LGPD (`202 Accepted`) e gRPC Core Ledger `:9090` (`gRPC OK`) | Bloqueio de acesso cross-tenant (`403 Forbidden` / `404 Not Found`) |
+| **Jornada 8** | SaaS Admin Backoffice e Zero-Trust Privacy (Blindagem LGPD) | `PLATFORM_ADMIN` lista metadados comerciais de tenants (`200 OK`) | `PLATFORM_ADMIN` bloqueado ao tentar ler transacoes financeiras (`403 Forbidden`) ou perfil privado do titular (`403 Forbidden`) |
 

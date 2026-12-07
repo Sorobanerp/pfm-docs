@@ -1,9 +1,9 @@
-# 2.2. Casos de Uso do Produto (UC-01 a UC-08) -- Governanca Familiar, Contratos e SaaS Admin
+# 2.2. Casos de Uso do Produto (UC-01 a UC-08) -- Governanca Single-Owner (PF/PJ), Contratos e SaaS Admin
 
 <span class="badge-green">Artefato 05 - Casos de Uso (UC-01 a UC-08)</span>
 <span class="badge-glow">Exemplos e Payloads 100% em BRL (R$)</span>
 
-Este documento especifica os **8 Casos de Uso Oficiais (`UC-01` a `UC-08`)** da plataforma **PFM Core Banking**, cobrindo desde a ingestao de faturas PDF em memoria RAM e simulacao de financiamentos SAC/Price/Consorcio ate o Painel SaaS Admin (`US-12`) e a Central de Perfil, Familia e LGPD (`US-13`).
+Este documento especifica os **8 Casos de Uso Oficiais (`UC-01` a `UC-08`)** da plataforma **PFM Core Banking**, cobrindo desde a ingestao de faturas PDF em memoria RAM e simulacao de financiamentos SAC/Price/Consorcio ate o Painel SaaS Admin (`US-12`) e a Central de Perfil do Titular (PF/PJ) e LGPD (`US-13`).
 
 ---
 
@@ -12,13 +12,13 @@ Este documento especifica os **8 Casos de Uso Oficiais (`UC-01` a `UC-08`)** da 
 | Codigo | Titulo do Caso de Uso | Ator Principal | Servicos Envolvidos | Invariante de Negocio Validada |
 | :---: | :--- | :--- | :--- | :--- |
 | **`UC-01`** | Ingestao de Fatura PDF em RAM + Checksum + Idempotencia | Titular (`OWNER`) | `pfm-ingestion-bff-go`, `pfm-core-ledger-java` | Parsing 100% em RAM (`Zero-Disk`), validacao `soma(itens) == total_fatura` em `R$` (`RN04`) e deduplicacao SHA-256. |
-| **`UC-02`** | Desdobramento de Parcelas e Residuo Decimal Bancario | Titular (`OWNER`), Membro (`MEMBER`) | `pfm-core-ledger-java` | Compra parcelada em `Nx` com alocacao do residuo de centavos na 1a parcela (`RN06`) e abatimento integral do limite do cartao (`RN02`). |
+| **`UC-02`** | Desdobramento de Parcelas e Residuo Decimal Bancario | Titular (`OWNER`) | `pfm-core-ledger-java` | Compra parcelada em `Nx` com alocacao do residuo de centavos na 1a parcela (`RN06`) e abatimento integral do limite do cartao (`RN02`). |
 | **`UC-03`** | Apuracao de Regime de Competencia vs. Regime de Caixa | Titular (`OWNER`) | `pfm-core-ledger-java`, `pfm-ingestion-bff-go` | Separacao entre consumo de orcamento no mes da compra (Competencia) e liquidacao da fatura (Caixa) sem dupla contagem (`RN01`). |
 | **`UC-04`** | Categorizacao Inteligente em 3 Camadas (Meta `< 5%` em Outros) | Motor IA | `pfm-ai-worker-python`, `pfm-core-ledger-java` | Funil de 3 camadas (Regras/Cache -> Modelo Local -> LLM Estruturado) isolado do banco transacional. |
 | **`UC-05`** | Projecao de Fluxo de Caixa (30/60/90d) & Simulador SAC/Price/Consorcio | Titular (`OWNER`) | `pfm-forecast-engine-go` | Projecao de saldo livre em `R$` e simulacao matematica exata de amortizacao extraordinaria (Reduzir Prazo vs. Reduzir Parcela). |
-| **`UC-06`** | Conciliacao NFC-e e Alertas Proativos de Orcamento (`80%` / `100%`) | Titular / Membro | `pfm-ingestion-bff-go`, `pfm-forecast-engine-go` | Leitura de QR Code SEFAZ, fusao sem duplicidade com fatura PDF (`RN04`) e alerta preventivo ao atingir `80%` do teto em `R$`. |
-| **`UC-07`** | Painel SaaS Admin (Gestao de Tenants, Planos e Quotas) | Admin (`PLATFORM_ADMIN`) | `pfm-core-ledger-java`, `pfm-web-nextjs` | Gestao de planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `FAMILY_PLUS R$ 49,90`) com bloqueio Zero-Trust de acesso a lancamentos privados (`RN05`). |
-| **`UC-08`** | Central de Perfil, Gestao Familiar e Direitos LGPD (Crypto-Shredding) | Titular (`OWNER`) | `pfm-core-ledger-java`, `pfm-ingestion-bff-go` | Convite de membros (`MEMBER`, `VIEWER`) com alca de gastos em `R$`, cofre KMS de senha PDF, exportacao JSON/CSV e Crypto-Shredding (`US-13`). |
+| **`UC-06`** | Conciliacao NFC-e e Alertas Proativos de Orcamento (`80%` / `100%`) | Titular (`OWNER`) | `pfm-ingestion-bff-go`, `pfm-forecast-engine-go` | Leitura de QR Code SEFAZ, fusao sem duplicidade com fatura PDF (`RN04`) e alerta preventivo ao atingir `80%` do teto em `R$`. |
+| **`UC-07`** | Painel SaaS Admin (Gestao de Tenants, Planos e Quotas) | Admin (`PLATFORM_ADMIN`) | `pfm-core-ledger-java`, `pfm-web-nextjs` | Gestao de planos (`FREE`, `INDIVIDUAL_PRO R$ 29,90`, `BUSINESS_PJ R$ 49,90`) com bloqueio Zero-Trust de acesso a lancamentos privados (`RN05`). |
+| **`UC-08`** | Central de Perfil do Titular (PF/PJ) e Direitos LGPD (Crypto-Shredding) | Titular (`OWNER`) | `pfm-core-ledger-java`, `pfm-ingestion-bff-go` | Gestao de titularidade unica (`PF` CPF / `PJ` CNPJ e Razao Social), tetos de gastos em `R$`, cofre KMS de senha PDF, exportacao JSON/CSV e Crypto-Shredding (`US-13`). |
 
 ---
 
@@ -31,7 +31,7 @@ Quando o titular envia a fatura mensal do cartao de credito (ex.: total de `R$ 5
 ```json
 {
   "tenant_id": "11111111-1111-1111-1111-111111111111",
-  "scope": "FAMILY",
+  "scope": "OWNER",
   "competence_month": "2026-11",
   "currency": "BRL",
   "realized_income": "18200.00",
@@ -68,17 +68,16 @@ Permite simular o impacto de uma amortizacao extraordinaria (ex.: aporte de `R$ 
 
 - **Atores Autorizados:** Exclusivamente `PLATFORM_ADMIN`.
 - **Operacoes Permitidas:**
-  - Listar tenants com status (`TRIAL`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`) e plano (`FREE`, `INDIVIDUAL_PRO`, `FAMILY_PLUS`);
+  - Listar tenants com status (`TRIAL`, `ACTIVE`, `PAST_DUE`, `SUSPENDED`) e plano (`FREE`, `INDIVIDUAL_PRO`, `BUSINESS_PJ`);
   - Alterar plano ou status de assinatura com gravacao obrigatoria no `audit_log` imutavel;
   - Consultar metricas globais anonimizadas.
 - **Bloqueio Zero-Trust LGPD:** Qualquer tentativa de um token `PLATFORM_ADMIN` de acessar endpoints de transacoes (`/api/v1/transactions`) ou perfil privado (`/api/v1/profile`) retorna `403 Forbidden`.
 
-### 2.4. `UC-08` -- Central de Perfil, Familia e Direitos LGPD (`US-13`)
+### 2.4. `UC-08` -- Central de Perfil do Titular (PF/PJ) e Direitos LGPD (`US-13`)
 
-- **Papeis Familiares (RBAC):**
-  - `OWNER`: Titular da assinatura; gerencia membros, tetos em `R$`, senhas PDF de cartoes e direitos LGPD.
-  - `MEMBER`: Registra gastos, escaneia NFC-e e acompanha seu teto mensal individual (ex.: `R$ 2.500,00/mes`).
-  - `VIEWER`: Consulta dashboards em modo somente leitura (`403 Forbidden` para mutacoes).
+- **Modelo Multi-Tenant Single-Owner (PF / PJ):**
+  - `OWNER` (`PF` - Pessoa Fisica): Titular unico pessoa fisica (CPF); gerencia cartoes, tetos por categoria em `R$`, senhas PDF no cofre KMS e direitos LGPD.
+  - `OWNER` (`PJ` - Pessoa Juridica): Titular unico pessoa juridica (CNPJ e Razao Social); gestao financeira empresarial isolada por tenant com PostgreSQL 16 `FORCE RLS`.
 - **Direitos Art. 18 da LGPD:**
   - `POST /api/v1/profile/export`: Exporta o pacote completo de dados do tenant em `JSON` ou `CSV`.
   - `POST /api/v1/profile/crypto-shred`: Destroi irreversivelmente a chave DEK do tenant no KMS e anonimiza os metadados.

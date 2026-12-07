@@ -10,11 +10,11 @@ Este documento apresenta a tese executiva de negocio do **PFM Pulse** (ecossiste
 
 ## 1. O Problema: A Falencia das Planilhas e a Ilusao do Saldo em Conta
 
-Profissionais de alta performance, executivos e familias brasileiras enfrentam tres dores cronicas na gestao financeira pessoal e patrimonial:
+Profissionais de alta performance, executivos e empreendedores (PF e PJ) brasileiros enfrentam tres dores cronicas na gestao financeira pessoal e empresarial:
 
-1. **Atriccao Operacional das Planilhas:** Manter planilhas manuais exige horas mensais de digitacao, falha na sincronizacao entre membros da familia e quebra diante de parcelamentos longos, estornos ou multiplos cartoes de credito.
+1. **Atriccao Operacional das Planilhas:** Manter planilhas manuais exige horas mensais de digitacao, falha na consolidacao de contas PF/PJ e quebra diante de parcelamentos longos, estornos ou multiplos cartoes de credito.
 2. **Confusao entre Regime de Competencia e Regime de Caixa:** Aplicativos comuns somam o pagamento da fatura do cartao com as compras do mes vigente, gerando dupla contagem ou ocultando o comprometimento real da renda futura com parcelas vincendas.
-3. **Gastos Invisiveis ("Buraco Negro" da Categoria Outros):** Extratos bancarios exibem siglas truncadas (`IFD*`, `PAG*`, `MP*`), levando mais de 25% do orcamento familiar a cair em categorias genericas sem valor analitico.
+3. **Gastos Invisiveis ("Buraco Negro" da Categoria Outros):** Extratos bancarios exibem siglas truncadas (`IFD*`, `PAG*`, `MP*`), levando mais de 25% do orcamento do titular a cair em categorias genericas sem valor analitico.
 
 ---
 
@@ -48,16 +48,16 @@ O **PFM Pulse** substitui o microgerenciamento de tabelas extensas por uma jorna
 
 ## 3. Modelo de Receita SaaS e Planos Comerciais (100% em BRL)
 
-A plataforma opera no modelo **Software as a Service (SaaS) Multi-Tenant** com tres faixas de assinatura precificadas em **Real Brasileiro (`R$`)**:
+A plataforma opera no modelo **Software as a Service (SaaS) Multi-Tenant Single-Owner (PF / PJ)** com tres faixas de assinatura precificadas em **Real Brasileiro (`R$`)**:
 
 | Plano Comercial | Mensalidade (BRL) | Publico-Alvo | Quotas e Capacidades Incluidas |
 | :--- | :---: | :--- | :--- |
-| **`FREE`** | **R$ 0,00 / mes** | Entrada individual e validacao inicial | 1 titular, 1 cartao de credito, ate 3 uploads de faturas PDF/mes e categorizacao deterministica. |
-| **`INDIVIDUAL_PRO`** | **R$ 29,90 / mes** | Profissionais, executivos e consultores | 1 titular, cartoes e contas ilimitados, categorizacao IA em 3 camadas, scanner NFC-e ilimitado, projecao 90 dias e simulador SAC/Price/Consorcio. |
-| **`FAMILY_PLUS`** | **R$ 49,90 / mes** | Familias e gestao patrimonial conjunta | Ate 5 membros familiares (`OWNER`, `MEMBER`, `VIEWER`), tetos individuais em `R$`, cofre criptografado de senhas PDF de cartoes e exportacao fiscal completa. |
+| **`FREE`** | **R$ 0,00 / mes** | Entrada individual (PF) e validacao inicial | 1 titular unico (`OWNER` PF), 1 cartao de credito, ate 3 uploads de faturas PDF/mes e categorizacao deterministica. |
+| **`INDIVIDUAL_PRO`** | **R$ 29,90 / mes** | Profissionais, executivos e consultores (PF) | 1 titular unico (`OWNER` PF), cartoes e contas ilimitados, categorizacao IA em 3 camadas, scanner NFC-e ilimitado, projecao 90 dias e simulador SAC/Price/Consorcio. |
+| **`BUSINESS_PJ`** | **R$ 49,90 / mes** | Microempreendedores e empresas (PJ / CNPJ) | 1 titular unico (`OWNER` PJ com CNPJ e Razao Social), tetos por categoria em `R$`, cofre criptografado de senhas PDF de cartoes corporativos e exportacao fiscal completa. |
 
 ### Regras Comerciais do Ciclo de Assinatura
-- **Experimentacao (`TRIAL`):** 14 dias gratuitos com recursos completos do plano `FAMILY_PLUS`.
+- **Experimentacao (`TRIAL`):** 14 dias gratuitos com recursos completos do plano `BUSINESS_PJ` / `INDIVIDUAL_PRO`.
 - **Adimplencia (`ACTIVE`):** Renovacao mensal automatica via PIX ou Cartao de Credito.
 - **Tolerancia (`PAST_DUE`):** 5 dias corridos de aviso amigavel sem bloqueio de leitura ou uso basico.
 - **Suspensao Segura (`SUSPENDED`):** Modo somente leitura (*Read-Only*) garantindo ao titular o direito soberano de consultar seu historico e exportar 100% dos seus dados a qualquer momento.
